@@ -552,6 +552,7 @@ class FigletBuilder(object):
                 return None
 
         if curChar is None:
+            self.prevCharWidth = 0
             return
         if self.width < self.getCurWidth():
             raise CharNotPrinted("Width is not enough to print this character")
