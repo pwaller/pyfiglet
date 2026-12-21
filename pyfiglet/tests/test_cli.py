@@ -79,3 +79,42 @@ def test_normalize():
     result = subprocess.run(command, shell=True, stdout=subprocess.PIPE)
     assert result.stdout.decode() == expected
     assert result.returncode == 0
+
+
+@pytest.mark.parametrize(
+    ("font", "text", "expected"),
+    [
+        (
+            "ansi_shadow",
+            "A",
+            " ╔█████ \n"
+            "╔██══╗██\n"
+            "║███████\n"
+            "║██══╗██\n"
+            "║██  ║██\n"
+            "╚═╝  ╚═╝\n",
+        ),
+        ("future", "B", " ┏┓\n┏┻┫\n┗━┛\n"),
+        (
+            "slant",
+            "0",
+            " ____   \n"
+            "/ __ \\  \n"
+            "\\ \\ \\ \\ \n"
+            " \\ \\_\\ \\\n"
+            "  \\____/\n",
+        ),
+    ],
+    ids=["double-line", "heavy-line", "ascii"],
+)
+def test_reverse(font, text, expected):
+    # Let the CLI find contributed fonts even in a minimal installation.
+    fonts_dir = os.path.join(os.path.dirname(__file__), "..", "fonts-contrib")
+    result = subprocess.run(
+        ["pyfiglet", "--reverse", "-s", "-f", font, text],
+        cwd=fonts_dir,
+        stdout=subprocess.PIPE,
+        encoding="utf-8",
+        check=True,
+    )
+    assert result.stdout == expected
