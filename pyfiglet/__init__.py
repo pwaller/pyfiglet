@@ -161,8 +161,9 @@ class FigletFont(object):
             with font_path.open('rb') as f:
                 if zipfile.is_zipfile(f):
                     with zipfile.ZipFile(f) as zip_file:
-                        zip_font = zip_file.open(zip_file.namelist()[0])
-                        data = zip_font.read()
+                        names = zip_file.namelist()
+                        if names:
+                            data = zip_file.read(names[0])
                 else:
                     # ZIP file check moves the current file pointer - reset to start of file.
                     f.seek(0)
@@ -193,17 +194,18 @@ class FigletFont(object):
         except FileNotFoundError:
             return False
 
-        if zipfile.is_zipfile(f):
-            # If we have a match, the ZIP file spec says we should just read the first file in the ZIP.
-            with zipfile.ZipFile(f) as zip_file:
-                zip_font = zip_file.open(zip_file.namelist()[0])
-                header = zip_font.readline().decode('UTF-8', 'replace')
-        else:
-            # ZIP file check moves the current file pointer - reset to start of file.
-            f.seek(0)
-            header = f.readline().decode('UTF-8', 'replace')
-
-        f.close()
+        with f:
+            if zipfile.is_zipfile(f):
+                with zipfile.ZipFile(f) as zip_file:
+                    names = zip_file.namelist()
+                    if not names:
+                        return False
+                    with zip_file.open(names[0]) as zip_font:
+                        header = zip_font.readline().decode('UTF-8', 'replace')
+            else:
+                # ZIP file check moves the current file pointer - reset to start of file.
+                f.seek(0)
+                header = f.readline().decode('UTF-8', 'replace')
 
         return cls.reMagicNumber.search(header)
 
