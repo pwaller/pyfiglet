@@ -1,5 +1,6 @@
 import os
 import subprocess
+import zipfile
 
 import pytest
 
@@ -53,6 +54,18 @@ def test_font_directories_are_searched(test_font_dir, monkeypatch):
     assert "TEST_ONLY" in pyfiglet.FigletFont.getFonts()
     rendered = pyfiglet.Figlet(font="TEST_ONLY").renderText("0")
     assert "0000000000" in rendered
+
+
+def test_empty_font_archive(tmp_path, monkeypatch):
+    monkeypatch.setattr(pyfiglet, "FONT_DIRECTORIES", (tmp_path,))
+    with zipfile.ZipFile(tmp_path / "empty.flf", "w"):
+        pass
+
+    fonts = pyfiglet.FigletFont.getFonts()
+    assert "empty" not in fonts
+    assert "standard" in fonts
+    with pytest.raises(pyfiglet.FontNotFound):
+        pyfiglet.FigletFont.preloadFont("empty")
 
 
 def test_is_valid_font_missing():
