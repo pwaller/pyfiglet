@@ -125,6 +125,7 @@ class FigletFont(object):
 
     reMagicNumber = re.compile(r'^[tf]lf2.')
     reEndMarker = re.compile(r'(.)\s*$')
+    reCodeTag = re.compile(r'-?(0[xX][0-9a-fA-F]+|0[0-7]*|[1-9][0-9]*)')
 
     def __init__(self, font:str=DEFAULT_FONT):
         self.font = font
@@ -363,19 +364,22 @@ class FigletFont(object):
                         self.chars[ord(i)] = letter
                         self.width[ord(i)] = width
 
-            # Load ASCII extended character set
+            # FIGfont code tags may be signed decimal, octal, or hexadecimal.
             while data:
-                line = data.pop(0).strip()
-                i = line.split(' ', 1)[0]
-                if (i == ''):
+                parts = data.pop(0).split(maxsplit=1)
+                tag = self.reCodeTag.fullmatch(parts[0]) if parts else None
+                if tag is None:
                     continue
-                hex_match = re.search('^0x', i, re.IGNORECASE)
-                if hex_match is not None:
-                    i = int(i, 16)
-                    width, letter = __char(data)
-                    if ''.join(letter) != '':
-                        self.chars[i] = letter
-                        self.width[i] = width
+                digits = tag.group(1)
+                if digits[:2].lower() == '0x':
+                    base = 16
+                else:
+                    base = 8 if digits.startswith('0') else 10
+                code = int(tag.group(0), base)
+                width, letter = __char(data)
+                if ''.join(letter) != '':
+                    self.chars[code] = letter
+                    self.width[code] = width
 
         except Exception as e:
             raise FontError('problem parsing %s font: %s' % (self.font, e))
